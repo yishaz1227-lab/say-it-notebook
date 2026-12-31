@@ -13,9 +13,10 @@
     "format": "oxfmt",
     "test": "node --test tests/*.test.mjs",
     "typecheck": "tsc --noEmit",
-    "build:vercel": "vite build --config vite.vercel.config.ts && node scripts/inline-vercel.mjs",
+    "build:vercel": "vite build --config vite.vercel.config.ts && node scripts/inline-vercel.mjs && node scripts/build-blue.mjs",
     "preview:vercel": "vite preview --config vite.vercel.config.ts",
-    "test:vercel": "pnpm run build:vercel && node tests/vercel.smoke.mjs"
+    "test:vercel": "pnpm run build:vercel && node tests/vercel.smoke.mjs",
+    "test:ai": "node --test tests/ai-service.test.mjs"
   },
   "dependencies": {
     "@base-ui/react": "1.7.0",
