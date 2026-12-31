@@ -32,7 +32,9 @@ try {
   }
   const assets = [...built.matchAll(/(?:src|href)="(\/assets\/[^"<>]+)"/g)].map(m => m[1]);
   assert.equal(assets.length, 0);
-  for (const path of [...assets, '/favicon.svg', '/fonts/huiwen-ui-v1.woff2']) {
+  const editionAssets=[...built.matchAll(/href="(\/edition\/[^"<>]+\.webp)"/g)].map(m=>m[1]);
+  assert.equal(editionAssets.length,2);
+  for (const path of [...assets, ...editionAssets, '/favicon.svg', '/fonts/huiwen-ui-v1.woff2']) {
     const response = await fetch(base + path);
     assert.equal(response.status, 200, path);
     assert.ok((await response.arrayBuffer()).byteLength > 0, path);

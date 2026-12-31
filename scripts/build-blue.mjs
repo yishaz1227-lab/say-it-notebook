@@ -3,9 +3,13 @@ import {createHash} from 'node:crypto';
 import {resolve} from 'node:path';
 const root=resolve('blue'),out=resolve('dist/vercel');
 await mkdir(out+'/legacy',{recursive:true});await copyFile(out+'/index.html',out+'/legacy/index.html');
-const files=await readdir(root+'/assets');const hash=createHash('sha256');for(const f of files)hash.update(await readFile(root+'/assets/'+f));const assetPath='/edition/'+hash.digest('hex').slice(0,12)+'/';await mkdir(out+assetPath,{recursive:true});for(const f of files)await copyFile(root+'/assets/'+f,out+assetPath+f);
+const files=(await readdir(root+'/assets')).filter(f=>!['guitar-printed.png','printed-cover.jpg'].includes(f));const hash=createHash('sha256');for(const f of files)hash.update(await readFile(root+'/assets/'+f));const assetPath='/edition/'+hash.digest('hex').slice(0,12)+'/';await mkdir(out+assetPath,{recursive:true});for(const f of files)await copyFile(root+'/assets/'+f,out+assetPath+f);
 let html=await readFile(root+'/index.html','utf8');
-for(const name of ['style.css','editorial.css']){const css=(await readFile(root+'/'+name,'utf8')).replaceAll('assets/',assetPath);html=html.replace(`<link rel="stylesheet" href="${name}">`,`<style>${css.replace(/<\/style/gi,'<\\/style')}</style>`)}
+// Inline tiny masks so icons cannot disappear while another request completes.
+const textures={};for(const name of ['ink-mask.svg','ink-wear.svg'])textures[name]='data:image/svg+xml;base64,'+(await readFile(root+'/assets/'+name)).toString('base64');
+html=html.replace('</head>',`<link rel="preload" as="image" href="${assetPath}guitar-printed.webp" fetchpriority="high"><link rel="preload" as="image" href="${assetPath}printed-cover.webp"></head>`);
+
+for(const name of ['style.css','editorial.css']){let css=await readFile(root+'/'+name,'utf8');for(const [file,data] of Object.entries(textures))css=css.replaceAll('assets/'+file,data);css=css.replaceAll('assets/',assetPath);html=html.replace(`<link rel="stylesheet" href="${name}">`,`<style>${css.replace(/<\/style/gi,'<\\/style')}</style>`)}
 for(const name of ['galaxy.js','legacy-import.js','app.js','ai-client.js']){const js=(await readFile(root+'/'+name,'utf8')).replaceAll('assets/',assetPath);html=html.replace(`<script src="${name}"></script>`,`<script>${js.replace(/<\/script/gi,'<\\/script')}</script>`)}
 const old=await readFile('vercel/index.html','utf8');const init=[...old.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).find(x=>x.includes('posthog.init('));
 if(!init)throw Error('Missing existing analytics bootstrap');
