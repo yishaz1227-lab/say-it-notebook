@@ -33,7 +33,11 @@ try {
   const assets = [...built.matchAll(/(?:src|href)="(\/assets\/[^"<>]+)"/g)].map(m => m[1]);
   assert.equal(assets.length, 0);
   const editionAssets=[...built.matchAll(/href="(\/edition\/[^"<>]+\.webp)"/g)].map(m=>m[1]);
-  assert.equal(editionAssets.length,2);
+  assert.equal(editionAssets.length,0);
+  assert.ok(built.indexOf('class="startup"') < built.indexOf('/* Blue-ink edition'));
+  assert.match(built,/data:font\/woff2;base64,/);
+  const artPaths=[...new Set([...built.matchAll(/\/edition\/[a-f0-9]+\/(?:guitar-printed|printed-cover)\.webp/g)].map(m=>m[0]))];
+  assert.equal(artPaths.length,2);editionAssets.push(...artPaths);
   for (const path of [...assets, ...editionAssets, '/favicon.svg', '/fonts/huiwen-ui-v1.woff2']) {
     const response = await fetch(base + path);
     assert.equal(response.status, 200, path);

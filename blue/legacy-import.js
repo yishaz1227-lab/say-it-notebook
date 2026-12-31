@@ -1,6 +1,7 @@
 // Non-destructive, same-origin import. The original say-it-v2 database is untouched.
 async function importLegacy(){
  if(DEMO||state.legacyImportedVersion===1)return;
+ if(indexedDB.databases){const databases=await indexedDB.databases();if(!databases.some(d=>d.name==='say-it-v2')){state.legacyImportedVersion=1;await save();return}}
  const records=await new Promise((resolve,reject)=>{let created=false;const req=indexedDB.open('say-it-v2');req.onupgradeneeded=()=>{created=true;req.transaction.abort()};req.onerror=()=>created?resolve([]):reject(req.error);req.onsuccess=()=>{const old=req.result;if(!old.objectStoreNames.contains('records')){old.close();resolve([]);return}const tx=old.transaction('records'),all=tx.objectStore('records').getAll();all.onsuccess=()=>resolve(all.result);all.onerror=()=>reject(all.error);tx.oncomplete=()=>old.close()}});
  const validDate=r=>/^\d{4}-\d{2}-\d{2}$/.test(r.date||'')?r.date:day(new Date(r.created||r.started||r.updated||Date.now()));
  const media=r=>r.blob instanceof Blob?r.blob:r.mediaBytes instanceof ArrayBuffer?new Blob([r.mediaBytes],{type:r.mediaType||'application/octet-stream'}):null;
